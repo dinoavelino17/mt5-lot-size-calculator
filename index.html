@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MT5 Lot Size Calculator</title>
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #0f172a;
+        color: white;
+      }
+
+      .container {
+        max-width: 600px;
+        margin: auto;
+        padding: 20px;
+      }
+
+      h1 {
+        text-align: center;
+        margin-bottom: 5px;
+      }
+
+      .subtitle {
+        text-align: center;
+        color: #94a3b8;
+        margin-bottom: 25px;
+      }
+
+      .card {
+        background: #1e293b;
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 18px;
+      }
+
+      label {
+        display: block;
+        color: #cbd5e1;
+        margin-bottom: 6px;
+        font-size: 14px;
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 12px;
+        margin-bottom: 15px;
+        border-radius: 8px;
+        border: 1px solid #334155;
+        background: #0f172a;
+        color: white;
+        font-size: 16px;
+      }
+
+      button {
+        width: 100%;
+        padding: 14px;
+        border: none;
+        border-radius: 8px;
+        background: #22c55e;
+        color: #052e16;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #16a34a;
+      }
+
+      .main-result {
+        text-align: center;
+        background: #172554;
+        border: 1px solid #3b82f6;
+      }
+
+      .main-result small {
+        color: #93c5fd;
+      }
+
+      .lot {
+        font-size: 40px;
+        font-weight: bold;
+        color: #60a5fa;
+        margin-top: 8px;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 15px;
+      }
+
+      .stat {
+        background: #0f172a;
+        padding: 15px;
+        border-radius: 10px;
+      }
+
+      .stat small {
+        color: #94a3b8;
+      }
+
+      .stat strong {
+        display: block;
+        margin-top: 5px;
+        font-size: 18px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+      }
+
+      th,
+      td {
+        padding: 11px;
+        border-bottom: 1px solid #334155;
+        text-align: right;
+      }
+
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+
+      th {
+        color: #94a3b8;
+        font-size: 13px;
+      }
+
+      .recommended {
+        color: #22c55e;
+        font-weight: bold;
+      }
+
+      .note {
+        color: #94a3b8;
+        font-size: 12px;
+        line-height: 1.5;
+        margin-top: 15px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>Ninong Onid$ Lot Size Calculator</h1>
+
+      <div class="subtitle">Calculate your lot size based on your risk</div>
+
+      <!-- INPUTS -->
+
+      <div class="card">
+        <label>Instrument</label>
+
+        <select id="instrument" onchange="setPreset()">
+          <option value="EURUSD">EURUSD</option>
+          <option value="GBPUSD">GBPUSD</option>
+          <option value="USDJPY">USDJPY</option>
+          <option value="AUDUSD">AUDUSD</option>
+          <option value="NZDUSD">NZDUSD</option>
+          <option value="USDCAD">USDCAD</option>
+          <option value="EURJPY">EURJPY</option>
+          <option value="GBPJPY">GBPJPY</option>
+          <option value="US100">US100 / NAS100</option>
+          <option value="US500">US500 / S&P 500</option>
+          <option value="XAUUSD">XAUUSD / GOLD</option>
+        </select>
+
+        <label>Order Type</label>
+
+        <select id="orderType">
+          <option>Buy Limit</option>
+          <option>Sell Limit</option>
+        </select>
+
+        <label>Account Balance ($)</label>
+
+        <input type="number" id="balance" value="1000" step="0.01" />
+
+        <label>Risk (%)</label>
+
+        <input type="number" id="risk" value="2.5" step="0.1" />
+
+        <label>Entry Price</label>
+
+        <input type="number" id="entry" value="1.10000" step="any" />
+
+        <label>Stop Loss</label>
+
+        <input type="number" id="sl" value="1.09500" step="any" />
+
+        <label>Take Profit (optional)</label>
+
+        <input type="number" id="tp" placeholder="Optional" step="any" />
+
+        <button onclick="calculate()">CALCULATE LOT SIZE</button>
+      </div>
+
+      <!-- RESULT -->
+
+      <div class="card main-result">
+        <small>RECOMMENDED LOT SIZE</small>
+
+        <div class="lot" id="lot">—</div>
+
+        <div class="stats">
+          <div class="stat">
+            <small>Risk Amount</small>
+            <strong id="riskAmount">$0.00</strong>
+          </div>
+
+          <div class="stat">
+            <small>SL Distance</small>
+            <strong id="slDistance">—</strong>
+          </div>
+
+          <div class="stat">
+            <small>Potential Profit</small>
+            <strong id="profit">$0.00</strong>
+          </div>
+
+          <div class="stat">
+            <small>Risk : Reward</small>
+            <strong id="rr">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIFFERENT LOT SIZES -->
+
+      <div class="card">
+        <h3>Loss by Lot Size</h3>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Lot</th>
+              <th>Loss at SL</th>
+              <th>Risk %</th>
+            </tr>
+          </thead>
+
+          <tbody id="lotTable"></tbody>
+        </table>
+      </div>
+
+      <!-- SETTINGS -->
+
+      <div class="card">
+        <h3>Broker Settings</h3>
+
+        <label>Value of 1.00 price movement per 1 lot ($)</label>
+
+        <input type="number" id="valuePerPoint" value="10" step="any" />
+
+        <div class="note">
+          ⚠️ US100, US500 and XAUUSD contract specifications can differ between
+          brokers. Enter the value that matches your MT5 symbol specification.
+
+          <br /><br />
+
+          Forex pairs normally use a different value depending on the quote
+          currency and account currency.
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /*
+=========================================================
+INSTRUMENT PRESETS
+=========================================================
+*/
+
+      const presets = {
+        EURUSD: {
+          value: 10,
+        },
+
+        GBPUSD: {
+          value: 10,
+        },
+
+        USDJPY: {
+          value: 6.7,
+        },
+
+        AUDUSD: {
+          value: 10,
+        },
+
+        NZDUSD: {
+          value: 10,
+        },
+
+        USDCAD: {
+          value: 7.3,
+        },
+
+        EURJPY: {
+          value: 6.7,
+        },
+
+        GBPJPY: {
+          value: 6.7,
+        },
+
+        US100: {
+          value: 1,
+        },
+
+        US500: {
+          value: 1,
+        },
+
+        XAUUSD: {
+          value: 100,
+        },
+      };
+
+      /*
+=========================================================
+SET PRESET
+=========================================================
+*/
+
+      function setPreset() {
+        const instrument = document.getElementById("instrument").value;
+
+        const preset = presets[instrument];
+
+        document.getElementById("valuePerPoint").value = preset.value;
+      }
+
+      /*
+=========================================================
+CALCULATE
+=========================================================
+*/
+
+      function calculate() {
+        const balance = parseFloat(document.getElementById("balance").value);
+
+        const riskPercent = parseFloat(document.getElementById("risk").value);
+
+        const entry = parseFloat(document.getElementById("entry").value);
+
+        const sl = parseFloat(document.getElementById("sl").value);
+
+        const tp = parseFloat(document.getElementById("tp").value);
+
+        const valuePerPoint = parseFloat(
+          document.getElementById("valuePerPoint").value,
+        );
+
+        /*
+    Risk money
+    */
+
+        const riskMoney = balance * (riskPercent / 100);
+
+        /*
+    SL distance
+    */
+
+        const slDistance = Math.abs(entry - sl);
+
+        /*
+    Loss for 1.00 lot
+    */
+
+        const lossPerOneLot = slDistance * valuePerPoint;
+
+        /*
+    Recommended lot
+    */
+
+        let lot = riskMoney / lossPerOneLot;
+
+        /*
+    Round DOWN to 0.01
+    */
+
+        lot = Math.floor(lot * 100) / 100;
+
+        /*
+    TP calculation
+    */
+
+        let profit = 0;
+
+        let rr = "—";
+
+        if (!isNaN(tp)) {
+          const tpDistance = Math.abs(tp - entry);
+
+          profit = tpDistance * valuePerPoint * lot;
+
+          if (riskMoney > 0) {
+            rr = (profit / riskMoney).toFixed(2) + "R";
+          }
+        }
+
+        /*
+    Display
+    */
+
+        document.getElementById("lot").innerText = lot.toFixed(2);
+
+        document.getElementById("riskAmount").innerText =
+          "$" + riskMoney.toFixed(2);
+
+        document.getElementById("slDistance").innerText = slDistance.toFixed(2);
+
+        document.getElementById("profit").innerText = "$" + profit.toFixed(2);
+
+        document.getElementById("rr").innerText = rr;
+
+        /*
+    LOT TABLE
+    */
+
+        const lots = [0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0, 3.0, 5.0];
+
+        let table = "";
+
+        lots.forEach(function (lotSize) {
+          const loss = slDistance * valuePerPoint * lotSize;
+
+          const percentage = (loss / balance) * 100;
+
+          const recommended = Math.abs(lotSize - lot) < 0.001;
+
+          table += `
+
+        <tr>
+
+            <td class="${recommended ? "recommended" : ""}">
+                ${lotSize.toFixed(2)}
+            </td>
+
+            <td>
+                $${loss.toFixed(2)}
+            </td>
+
+            <td>
+                ${percentage.toFixed(2)}%
+            </td>
+
+        </tr>
+
+        `;
+        });
+
+        document.getElementById("lotTable").innerHTML = table;
+      }
+
+      /*
+INITIAL CALCULATION
+*/
+
+      setPreset();
+
+      calculate();
+    </script>
+  </body>
+</html>
